@@ -1,6 +1,14 @@
 const { ethers } = require("ethers");
 
 const provider = new ethers.JsonRpcProvider("https://ethereum-rpc.publicnode.com");
+// backup node: public RPC servers sometimes return null for an older receipt
+const backup = new ethers.JsonRpcProvider("https://eth.drpc.org");
+
+async function getReceipt(hash) {
+  const receipt = await provider.getTransactionReceipt(hash);
+  if (receipt) return receipt;
+  return backup.getTransactionReceipt(hash);
+}
 
 const myTx = "0x63063cb8043665541b22bfc484916e3f1c97819e9bdbd9f9a269f8807ba92579";
 const usdcTx = "0x32d50d83cb750d36145c91ad2954e8b1120f0e027942585faccb707cde80a8d3";
@@ -19,7 +27,7 @@ async function main() {
   console.log("Max priority fee:", ethers.formatUnits(tx.maxPriorityFeePerGas, "gwei"), "gwei");
   console.log("Data:      ", tx.data);
 
-    const receipt = await provider.getTransactionReceipt(myTx);
+  const receipt = await getReceipt(myTx);
   const block = await provider.getBlock(tx.blockNumber);
 
   const gasUsed = receipt.gasUsed;
